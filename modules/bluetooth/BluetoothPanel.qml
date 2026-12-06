@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Bluetooth
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../../Model.js" as Model
 
@@ -51,12 +52,13 @@ Item {
         width: Style.space(34)
         height: width
         radius: width / 2
-        color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, root.bluetoothEnabled ? 0.18 : 0.13)
+        color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, root.bluetoothEnabled ? 0.18 : 0.13)
 
         Text {
+          textFormat: Text.PlainText
           anchors.centerIn: parent
           text: root.bluetoothEnabled ? "󰂯" : "󰂲"
-          color: root.panel ? root.panel.fg : Color.foreground
+          color: root.panel ? root.panel.fg : Commons.Color.foreground
           font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.icon
         }
@@ -72,17 +74,19 @@ Item {
     }
 
     Text {
+      textFormat: Text.PlainText
       visible: !root.adapter
       text: "No Bluetooth adapter"
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
       font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.body
     }
 
     Text {
+      textFormat: Text.PlainText
       visible: root.adapter && !root.adapter.enabled
       text: "Turn Bluetooth on to scan"
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
       font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.body
     }
@@ -93,8 +97,9 @@ Item {
       spacing: Style.space(4)
 
       Text {
+        textFormat: Text.PlainText
         text: "CONNECTED"
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -108,7 +113,7 @@ Item {
           width: parent.width
           height: Style.space(36)
           radius: Style.space(8)
-          color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.05)
+          color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.05)
 
           Row {
             anchors.fill: parent
@@ -116,16 +121,18 @@ Item {
             spacing: Style.space(8)
 
             Text {
+              textFormat: Text.PlainText
               text: "󰂱"
-                color: root.panel ? root.panel.fg : Color.foreground
+                color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
+              textFormat: Text.PlainText
               text: Model.deviceLabel(modelData)
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
@@ -139,12 +146,13 @@ Item {
               height: Style.space(22)
               radius: Style.space(4)
               anchors.verticalCenter: parent.verticalCenter
-              color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.1)
+              color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.1)
 
               Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "Disconnect"
-                color: root.panel ? root.panel.fg : Color.foreground
+                color: root.panel ? root.panel.fg : Commons.Color.foreground
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -168,8 +176,9 @@ Item {
       spacing: Style.space(4)
 
       Text {
+        textFormat: Text.PlainText
         text: "PAIRED & DISCOVERED"
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -183,7 +192,7 @@ Item {
           width: parent.width
           height: Style.space(36)
           radius: Style.space(8)
-          color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.03)
+          color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.03)
 
           Row {
             anchors.fill: parent
@@ -191,16 +200,18 @@ Item {
             spacing: Style.space(8)
 
             Text {
+              textFormat: Text.PlainText
               text: "󰂯"
-              color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+              color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
+              textFormat: Text.PlainText
               text: Model.deviceLabel(modelData) || "Unknown Device"
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               elide: Text.ElideRight
@@ -213,12 +224,13 @@ Item {
               height: Style.space(22)
               radius: Style.space(4)
               anchors.verticalCenter: parent.verticalCenter
-              color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.1)
+              color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.1)
 
               Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "Connect"
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true

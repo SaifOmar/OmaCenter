@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: host
@@ -62,15 +63,35 @@ Item {
       z: 5
 
       Text {
+        textFormat: Text.PlainText
         id: backText
-        text: "\u2190 " + host.moduleName
-        color: host.panel ? host.panel.fg : Color.foreground
+        text: (Commons.I18n.rightToLeft ? "\u2192 " : "\u2190 ") + host.moduleName
+        color: backMouse.containsMouse
+          ? (host.panel ? host.panel.fg : Commons.Color.foreground)
+          : Util.alpha(host.panel ? host.panel.fg : Commons.Color.foreground, 0.88)
         font.family: host.panel && host.panel.bar ? host.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.title
         font.bold: true
+        scale: backMouse.pressed ? 0.96 : 1.0
         z: 10
 
+        Behavior on scale {
+          NumberAnimation {
+            duration: Style.duration(140)
+            easing.type: Easing.Bezier
+            easing.bezierCurve: Style.easeOut
+          }
+        }
+
+        Behavior on color {
+          ColorAnimation {
+            duration: Style.duration(140)
+            easing.type: Easing.OutCubic
+          }
+        }
+
         MouseArea {
+          id: backMouse
           anchors.fill: parent
           anchors.margins: -Style.space(6)
           cursorShape: Qt.PointingHandCursor
@@ -94,6 +115,14 @@ Item {
       width: parent.width
       height: item ? item.implicitHeight : 0
       source: _resolvedExpandedSource
+      opacity: status === Loader.Ready ? 1 : 0
+
+      Behavior on opacity {
+        NumberAnimation {
+          duration: Style.duration(160)
+          easing.type: Easing.OutCubic
+        }
+      }
 
       onLoaded: {
         item.panel = host.panel

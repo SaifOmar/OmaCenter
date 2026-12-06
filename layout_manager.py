@@ -89,10 +89,31 @@ def validate_schema(module_data, path):
     if width not in VALID_WIDTHS:
         errors.append(f"{path}: invalid width '{width}' (must be one of: {', '.join(sorted(VALID_WIDTHS))})")
 
+    # Validate entry filenames (must be safe relative .qml filenames with no traversal)
+    entry_file = module_data.get("entry", "")
+    if (
+        not isinstance(entry_file, str)
+        or not entry_file.endswith(".qml")
+        or "/" in entry_file
+        or "\\" in entry_file
+        or ".." in entry_file
+    ):
+        errors.append(f"{path}: invalid entry filename '{entry_file}'")
+
     # Validate expandable fields
     expandable = module_data.get("expandable", False)
     if expandable and "expandedEntry" not in module_data:
         errors.append(f"{path}: expandable module must have 'expandedEntry' field")
+    elif "expandedEntry" in module_data:
+        exp_file = module_data.get("expandedEntry", "")
+        if (
+            not isinstance(exp_file, str)
+            or not exp_file.endswith(".qml")
+            or "/" in exp_file
+            or "\\" in exp_file
+            or ".." in exp_file
+        ):
+            errors.append(f"{path}: invalid expandedEntry filename '{exp_file}'")
 
     # Validate gridSlot
     grid_slot = module_data.get("gridSlot")
@@ -186,10 +207,10 @@ def discover_modules(base_dir):
         if not dir_path.is_dir():
             continue
         for entry in sorted(dir_path.iterdir()):
-            if not entry.is_dir():
+            if entry.is_symlink() or not entry.is_dir():
                 continue
             module_json = entry / "module.json"
-            if not module_json.is_file():
+            if module_json.is_symlink() or not module_json.is_file():
                 continue
             data, error = read_json(module_json)
             if error:

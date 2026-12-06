@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 CursorSurface {
@@ -14,23 +15,16 @@ CursorSurface {
   property bool dndEnabled: false
   property int dndRevision: 0
   property int statusRequestRevision: 0
-  readonly property var notificationService: panel && panel.bar && panel.bar.shell
-    ? panel.bar.shell.firstPartyServiceFor("omarchy.notifications")
-    : null
 
   function toggleDnd() {
     root.dndEnabled = !root.dndEnabled
     root.dndRevision++
-    if (root.notificationService && typeof root.notificationService.setDoNotDisturb === "function") {
-      root.notificationService.setDoNotDisturb(root.dndEnabled)
-    } else {
-      Quickshell.execDetached(["omarchy-toggle-notification-silencing"])
-    }
+    Quickshell.execDetached(["omarchy-toggle-notification-silencing"])
     refreshTimer.restart()
   }
 
   function updateStatus(raw) {
-    var txt = raw.trim()
+    var txt = String(raw || "").trim()
     if (root.statusRequestRevision !== root.dndRevision)
       return
     if (["true", "on", "1"].indexOf(txt.toLowerCase()) >= 0)
@@ -40,7 +34,7 @@ CursorSurface {
   }
 
   function refreshStatus() {
-    if (!root.notificationService && !statusProc.running) {
+    if (!statusProc.running) {
       statusRequestRevision = dndRevision
       statusProc.running = true
     }
@@ -48,7 +42,7 @@ CursorSurface {
 
   Process {
     id: statusProc
-    command: ["omarchy-shell", "notifications", "dnd"]
+    command: ["omarchy-shell", "notifications", "isDnd"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
@@ -59,38 +53,27 @@ CursorSurface {
 
   Timer {
     id: refreshTimer
-    interval: 300
+    interval: 350
     repeat: false
     onTriggered: root.refreshStatus()
   }
 
   Timer {
-    interval: 1000
-    running: true
+    interval: 2000
+    running: root.panel ? root.panel.opened : false
     repeat: true
     triggeredOnStart: true
     onTriggered: root.refreshStatus()
   }
 
-  Connections {
-    target: root.notificationService
-    function onDoNotDisturbChanged() {
-      if (root.notificationService)
-        root.dndEnabled = root.notificationService.doNotDisturb
-    }
-  }
-
-  Component.onCompleted: {
-    if (root.notificationService && root.notificationService.doNotDisturb !== undefined)
-      root.dndEnabled = root.notificationService.doNotDisturb
-  }
-
   hasCursor: false
   radius: Style.space(14)
-  color: Util.alpha(panel ? panel.fg : Color.foreground, (dndEnabled || mouseArea.containsMouse) ? 0.12 : 0.055)
+  color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, (dndEnabled || mouseArea.containsMouse) ? 0.12 : 0.055)
   border.width: mouseArea.containsMouse ? Math.max(1, Style.normalBorderWidth) : 0
-  border.color: Util.alpha(panel ? panel.fg : Color.foreground, 0.4)
-  Behavior on color { ColorAnimation { duration: 120 } }
+  border.color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.4)
+  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+  scale: mouseArea.pressed ? 0.97 : 1.0
+  Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
   implicitHeight: Style.space(58)
 
   MouseArea {
@@ -118,12 +101,13 @@ CursorSurface {
       height: width
       radius: width / 2
       anchors.verticalCenter: parent.verticalCenter
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, root.dndEnabled ? 0.18 : 0.13)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, root.dndEnabled ? 0.18 : 0.13)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: root.dndEnabled ? "󰂛" : "󰂚"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
@@ -135,8 +119,9 @@ CursorSurface {
       width: parent.width - Style.space(54)
 
       Text {
+        textFormat: Text.PlainText
         text: "Do Not Disturb"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
         font.bold: true
@@ -145,8 +130,9 @@ CursorSurface {
       }
 
       Text {
+        textFormat: Text.PlainText
         text: root.dndEnabled ? "On" : "Off"
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         elide: Text.ElideRight

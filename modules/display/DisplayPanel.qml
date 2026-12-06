@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -32,15 +33,23 @@ Item {
   }
 
   function setScale(scaleVal) {
-    root.currentScale = scaleVal
-    Quickshell.execDetached(["omarchy-hyprland-monitor-scaling", scaleVal.toString()])
+    var s = Number(scaleVal)
+    if (!isFinite(s) || s < 0.5 || s > 4.0) return
+    root.currentScale = s
+    Quickshell.execDetached(["omarchy-hyprland-monitor-scaling", s.toString()])
     monTimer.restart()
   }
 
   function setMode(modeStr) {
-    root.activeMode = modeStr
-    var hyprExpr = "hl.monitor({ output = \"" + root.monitorName + "\", mode = \"" + modeStr + "\", position = \"auto\", scale = " + root.currentScale.toString() + " })"
-    Quickshell.execDetached(["hyprctl", "eval", hyprExpr])
+    var output = String(root.monitorName || "").trim()
+    var mode = String(modeStr || "").trim()
+    var scale = Number(root.currentScale)
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(output)) return
+    if (!/^[0-9]+x[0-9]+(@[0-9]+(\.[0-9]+)?(Hz)?)?$/.test(mode)) return
+    if (!isFinite(scale) || scale < 0.5 || scale > 4.0) scale = 1.0
+    root.activeMode = mode
+    var monitorRule = output + "," + mode.replace(/Hz$/, "") + ",auto," + scale.toString()
+    Quickshell.execDetached(["hyprctl", "keyword", "monitor", monitorRule])
     monTimer.restart()
   }
 
@@ -153,7 +162,7 @@ Item {
       width: parent.width
       height: Style.space(66)
       radius: Style.space(12)
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.04)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.04)
 
       Column {
         anchors.fill: parent
@@ -164,8 +173,9 @@ Item {
           width: parent.width
 
           Text {
+            textFormat: Text.PlainText
             text: "Display Brightness (" + root.monitorName + ")"
-            color: root.panel ? root.panel.fg : Color.foreground
+            color: root.panel ? root.panel.fg : Commons.Color.foreground
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.body
             font.bold: true
@@ -177,9 +187,10 @@ Item {
           }
 
           Text {
+            textFormat: Text.PlainText
             id: bVal
             text: Math.round(root.percent * 100) + "%"
-            color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+            color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.caption
             font.bold: true
@@ -195,13 +206,13 @@ Item {
             width: parent.width
             height: Style.space(6)
             radius: height / 2
-            color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+            color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
             Rectangle {
               width: Math.max(0, Math.min(parent.width, parent.width * root.percent))
               height: parent.height
               radius: height / 2
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
             }
           }
 
@@ -220,7 +231,7 @@ Item {
       width: parent.width
       height: Style.space(66)
       radius: Style.space(12)
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.04)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.04)
 
       Column {
         anchors.fill: parent
@@ -238,12 +249,13 @@ Item {
               width: Style.space(20)
               height: width
               radius: width / 2
-              color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, root.nightlightEnabled ? 0.18 : 0.1)
+              color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, root.nightlightEnabled ? 0.18 : 0.1)
 
               Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: root.nightlightEnabled ? "󰌵" : "󰌶"
-                color: root.panel ? root.panel.fg : Color.foreground
+                color: root.panel ? root.panel.fg : Commons.Color.foreground
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -256,8 +268,9 @@ Item {
             }
 
             Text {
+              textFormat: Text.PlainText
               text: "Night Light Warmth"
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
@@ -271,11 +284,12 @@ Item {
           }
 
           Text {
+            textFormat: Text.PlainText
             id: nlVal
             text: !root.nightlightEnabled
               ? "Off"
               : (root.temperatureK + "K (" + Math.round(root.warmthRatio * 100) + "%)")
-            color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+            color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.caption
             font.bold: true
@@ -292,13 +306,13 @@ Item {
             width: parent.width
             height: Style.space(6)
             radius: height / 2
-            color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+            color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
             Rectangle {
               width: !root.nightlightEnabled ? 0 : Math.max(0, Math.min(parent.width, parent.width * root.warmthRatio))
               height: parent.height
               radius: height / 2
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
             }
           }
 
@@ -326,8 +340,9 @@ Item {
       spacing: Style.space(6)
 
       Text {
+        textFormat: Text.PlainText
         text: "DISPLAY SCALING"
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -350,13 +365,14 @@ Item {
             height: Style.space(36)
             radius: Style.space(8)
             color: isSelected
-              ? Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.12)
-              : Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.05)
+              ? Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.12)
+              : Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.05)
 
             Text {
+              textFormat: Text.PlainText
               anchors.centerIn: parent
               text: modelData + "x"
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               font.bold: isSelected
@@ -379,8 +395,9 @@ Item {
       visible: root.availableModes.length > 0
 
       Text {
+        textFormat: Text.PlainText
         text: "AVAILABLE DISPLAY MODES"
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -396,8 +413,8 @@ Item {
           height: Style.space(40)
           radius: Style.space(8)
           color: isSelected
-            ? Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.08)
-            : Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.03)
+            ? Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.08)
+            : Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.03)
 
           Row {
             anchors.fill: parent
@@ -405,16 +422,18 @@ Item {
             spacing: Style.space(10)
 
             Text {
+              textFormat: Text.PlainText
               text: "󰍹"
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
+              textFormat: Text.PlainText
               text: modelData
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               font.bold: isSelected

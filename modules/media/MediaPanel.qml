@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -275,12 +276,12 @@ Item {
                     height: Style.space(30)
                     radius: height / 2
                     color: isSelected
-                        ? Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.18)
+                        ? Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.18)
                         : isHovered
-                            ? Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.10)
-                            : Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.05)
+                            ? Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.10)
+                            : Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.05)
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Style.duration(120) } }
 
                     Row {
                         id: pillContent
@@ -297,10 +298,11 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: pillTab.modelData ? (pillTab.modelData.identity || "Player") : "Player"
                             color: pillTab.isSelected
-                                ? (root.panel ? root.panel.fg : Color.foreground)
-                                : Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.7)
+                                ? (root.panel ? root.panel.fg : Commons.Color.foreground)
+                                : Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.7)
                             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                             font.pixelSize: Style.font.caption
                             font.bold: pillTab.isSelected
@@ -353,13 +355,14 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: Style.space(14)
-                    color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.12)
+                    color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.12)
                     visible: bigArtImage.status !== Image.Ready
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: "󰝚"
-                        color: root.panel ? root.panel.fg : Color.foreground
+                        color: root.panel ? root.panel.fg : Commons.Color.foreground
                         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                         font.pixelSize: Style.space(42)
                     }
@@ -402,9 +405,10 @@ Item {
             spacing: Style.space(2)
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: root.mediaTitle
-                color: root.panel ? root.panel.fg : Color.foreground
+                color: root.panel ? root.panel.fg : Commons.Color.foreground
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.title
                 font.bold: true
@@ -413,10 +417,11 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: root.mediaArtist !== ""
                 text: root.mediaArtist
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.75)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.75)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.body
                 elide: Text.ElideRight
@@ -424,10 +429,11 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: root.mediaSource !== ""
                 text: root.mediaSource
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.45)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.45)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 elide: Text.ElideRight
@@ -442,9 +448,10 @@ Item {
             spacing: Style.space(8)
 
             Text {
+                textFormat: Text.PlainText
                 id: seekLeft
                 text: root.formatTime(root.mediaPosition)
-                color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+                color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 anchors.verticalCenter: parent.verticalCenter
@@ -461,13 +468,13 @@ Item {
                     width: parent.width
                     height: Style.space(6)
                     radius: height / 2
-                    color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+                    color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
                     Rectangle {
                         width: root.mediaDuration > 0 ? Math.max(0, Math.min(parent.width, parent.width * (root.mediaPosition / root.mediaDuration))) : 0
                         height: parent.height
                         radius: height / 2
-                        color: root.panel ? root.panel.fg : Color.foreground
+                        color: root.panel ? root.panel.fg : Commons.Color.foreground
                     }
                 }
 
@@ -490,9 +497,10 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 id: seekRight
                 text: root.formatTime(root.mediaDuration)
-                color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+                color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 anchors.verticalCenter: parent.verticalCenter
@@ -508,12 +516,13 @@ Item {
                 width: Style.space(40)
                 height: width
                 radius: width / 2
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.1)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.1)
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: "󰒮"
-                    color: root.panel ? root.panel.fg : Color.foreground
+                    color: root.panel ? root.panel.fg : Commons.Color.foreground
                     font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                     font.pixelSize: Style.font.body
                 }
@@ -529,12 +538,13 @@ Item {
                 width: Style.space(40)
                 height: width
                 radius: width / 2
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: root.mediaPlaying ? "󰏤" : "󰐊"
-                    color: root.panel ? root.panel.fg : Color.foreground
+                    color: root.panel ? root.panel.fg : Commons.Color.foreground
                     font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                     font.pixelSize: Style.font.body
                 }
@@ -550,12 +560,13 @@ Item {
                 width: Style.space(40)
                 height: width
                 radius: width / 2
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.1)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.1)
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: "󰒭"
-                    color: root.panel ? root.panel.fg : Color.foreground
+                    color: root.panel ? root.panel.fg : Commons.Color.foreground
                     font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                     font.pixelSize: Style.font.body
                 }
@@ -576,8 +587,9 @@ Item {
             spacing: Style.space(4)
 
             Text {
+                textFormat: Text.PlainText
                 text: ""
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.5)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.5)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 anchors.verticalCenter: parent.verticalCenter
@@ -593,7 +605,7 @@ Item {
                     width: parent.width
                     height: Style.space(5)
                     radius: height / 2
-                    color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+                    color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
                     Rectangle {
                         width: root.playerStreamVolumeKnown
@@ -601,7 +613,7 @@ Item {
                             : 0
                         height: parent.height
                         radius: height / 2
-                        color: root.panel ? root.panel.fg : Color.foreground
+                        color: root.panel ? root.panel.fg : Commons.Color.foreground
                     }
                 }
 
@@ -622,8 +634,9 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: ""
-                color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.8)
+                color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.8)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 anchors.verticalCenter: parent.verticalCenter

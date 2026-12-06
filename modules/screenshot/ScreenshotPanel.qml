@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -46,8 +47,9 @@ Item {
     spacing: Style.space(8)
 
     Text {
+      textFormat: Text.PlainText
       text: "SCREEN CAPTURE MODES"
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
       font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true
@@ -61,7 +63,7 @@ Item {
         width: parent.width
         height: Style.space(48)
         radius: Style.space(10)
-        color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.04)
+        color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.04)
 
         Row {
           anchors.fill: parent
@@ -69,8 +71,9 @@ Item {
           spacing: Style.space(10)
 
           Text {
+            textFormat: Text.PlainText
             text: modelData.icon
-            color: root.panel ? root.panel.fg : Color.foreground
+            color: root.panel ? root.panel.fg : Commons.Color.foreground
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.icon
             anchors.verticalCenter: parent.verticalCenter
@@ -82,8 +85,9 @@ Item {
             width: parent.width - Style.space(40)
 
             Text {
+              textFormat: Text.PlainText
               text: modelData.name
-              color: root.panel ? root.panel.fg : Color.foreground
+              color: root.panel ? root.panel.fg : Commons.Color.foreground
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.body
               font.bold: true
@@ -92,8 +96,9 @@ Item {
             }
 
             Text {
+              textFormat: Text.PlainText
               text: modelData.desc
-              color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+              color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight

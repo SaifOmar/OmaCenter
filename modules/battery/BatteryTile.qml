@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 CursorSurface {
@@ -11,8 +13,11 @@ CursorSurface {
   property string moduleDir: ""
   readonly property string moduleId: "so.omacenter.battery"
 
-  property int batteryPercent: 100
-  property bool isCharging: false
+  readonly property var batteryDevice: UPower.displayDevice
+  readonly property int batteryPercent: batteryDevice && batteryDevice.ready && isFinite(batteryDevice.percentage)
+    ? Math.max(0, Math.min(100, Math.round(batteryDevice.percentage * 100))) : 100
+  readonly property bool isCharging: batteryDevice && batteryDevice.ready
+    ? (batteryDevice.state === UPowerDeviceState.Charging || batteryDevice.state === UPowerDeviceState.FullyCharged) : false
   property string activeProfile: "balanced"
 
   readonly property string batteryIcon: {
@@ -28,22 +33,6 @@ CursorSurface {
     return "Balanced"
   }
 
-  function updateBattery(raw) {
-    try {
-      var lines = raw.trim().split("\n")
-      if (lines.length >= 1) {
-        var pct = parseInt(lines[0].trim(), 10)
-        if (!isNaN(pct)) root.batteryPercent = Math.max(0, Math.min(100, pct))
-      }
-      if (lines.length >= 2) {
-        var status = lines[1].trim().toLowerCase()
-        root.isCharging = status === "charging"
-      }
-    } catch (e) {
-      console.warn("OmaCenter: failed to parse battery status:", e.message)
-    }
-  }
-
   function updateProfile(raw) {
     var lines = String(raw || "").split("\n")
     for (var i = 0; i < lines.length; i++) {
@@ -52,16 +41,6 @@ CursorSurface {
         root.activeProfile = parts[0]
         return
       }
-    }
-  }
-
-  Process {
-    id: battProc
-    // sh -c needed for glob expansion (BAT*) and fallback — command is hardcoded, no user input
-    command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status 2>/dev/null || echo '100\\nDischarging'"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.updateBattery(text)
     }
   }
 
@@ -76,21 +55,22 @@ CursorSurface {
 
   Timer {
     interval: 5000
-    running: true
+    running: root.panel ? root.panel.opened : false
     repeat: true
     triggeredOnStart: true
     onTriggered: {
-      if (!battProc.running) battProc.running = true
       if (!profProc.running) profProc.running = true
     }
   }
 
   hasCursor: false
   radius: Style.space(14)
-  color: Util.alpha(panel ? panel.fg : Color.foreground, mouseArea.containsMouse ? 0.12 : 0.055)
+  color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, mouseArea.containsMouse ? 0.12 : 0.055)
   border.width: mouseArea.containsMouse ? Math.max(1, Style.normalBorderWidth) : 0
-  border.color: Util.alpha(panel ? panel.fg : Color.foreground, 0.4)
-  Behavior on color { ColorAnimation { duration: 120 } }
+  border.color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.4)
+  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+  scale: mouseArea.pressed ? 0.97 : 1.0
+  Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
   implicitHeight: Style.space(58)
 
   MouseArea {
@@ -113,12 +93,13 @@ CursorSurface {
       height: width
       radius: width / 2
       anchors.verticalCenter: parent.verticalCenter
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, root.isCharging ? 0.18 : 0.13)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, root.isCharging ? 0.18 : 0.13)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: root.batteryIcon
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
@@ -130,8 +111,9 @@ CursorSurface {
       width: parent.width - Style.space(54)
 
       Text {
+        textFormat: Text.PlainText
         text: root.batteryPercent + "%" + (root.isCharging ? " Charging" : "")
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
         font.bold: true
@@ -140,8 +122,9 @@ CursorSurface {
       }
 
       Text {
+        textFormat: Text.PlainText
         text: root.formattedProfile
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         elide: Text.ElideRight

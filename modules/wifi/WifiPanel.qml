@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Networking
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../../Model.js" as Model
 
@@ -241,12 +242,13 @@ Item {
         width: Style.space(34)
         height: width
         radius: width / 2
-        color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, root.wifiEnabled ? 0.18 : 0.13)
+        color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, root.wifiEnabled ? 0.18 : 0.13)
 
         Text {
+          textFormat: Text.PlainText
           anchors.centerIn: parent
           text: root.wifiEnabled ? "󰤨" : "󰤭"
-          color: root.panel ? root.panel.fg : Color.foreground
+          color: root.panel ? root.panel.fg : Commons.Color.foreground
           font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.icon
         }
@@ -264,9 +266,10 @@ Item {
 
     // Scanning indicator
     Text {
+      textFormat: Text.PlainText
       visible: root.wifiScanning
       text: "SCANNING WI-FI\u2026"
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
       font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true
@@ -299,9 +302,10 @@ Item {
           spacing: Style.space(4)
 
           Text {
+            textFormat: Text.PlainText
             visible: sectionTitle !== ""
             text: sectionTitle
-            color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+            color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.caption
             font.bold: true
@@ -324,9 +328,9 @@ Item {
 
             hasCursor: false
             current: isConnected
-            foreground: root.panel ? root.panel.fg : Color.foreground
-            fill: root.panel ? root.panel.hoverFill : Style.hoverFillFor(Color.foreground, Color.accent)
-            currentFill: root.panel ? root.panel.selectedFill : Style.selectedFillFor(Color.foreground, Color.accent)
+            foreground: root.panel ? root.panel.fg : Commons.Color.foreground
+            fill: root.panel ? root.panel.hoverFill : Style.hoverFillFor(Commons.Color.foreground, Commons.Color.accent)
+            currentFill: root.panel ? root.panel.selectedFill : Style.selectedFillFor(Commons.Color.foreground, Commons.Color.accent)
 
             implicitHeight: rowBody.implicitHeight + (isPasswordOpen ? passwordPanel.implicitHeight + Style.spacing.md : 0)
 
@@ -378,9 +382,9 @@ Item {
             }
 
             readonly property color statusColor: {
-              if (isFailed) return Color.urgent
-              if (isBusy || isConnected) return (root.panel ? root.panel.fg : Color.foreground)
-              return Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+              if (isFailed) return Commons.Color.urgent
+              if (isBusy || isConnected) return (root.panel ? root.panel.fg : Commons.Color.foreground)
+              return Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
             }
 
             Item {
@@ -393,6 +397,7 @@ Item {
               implicitHeight: Math.max(networkIcon.implicitHeight, networkInfo.implicitHeight, rightAction.implicitHeight) + Style.spacing.rowPaddingX
 
               Text {
+                textFormat: Text.PlainText
                 id: networkIcon
                 text: row.net ? root.wifiIconFor(row.net.signal) : ""
                 color: row.statusColor
@@ -411,13 +416,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
+                  textFormat: Text.PlainText
                   id: lockIndicator
                   visible: row.requiresCredentials
                   width: parent.width
                   anchors.verticalCenter: parent.verticalCenter
                   horizontalAlignment: Text.AlignHCenter
                   text: "󰌾"
-                  color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+                  color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
                   font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                   font.pixelSize: Style.font.subtitle
                 }
@@ -433,10 +439,11 @@ Item {
                 }
 
                 Text {
+                  textFormat: Text.PlainText
                   visible: row.canForget && rightMouse.containsMouse
                   anchors.centerIn: parent
                   text: "󰅙"
-                  color: Color.urgent
+                  color: Commons.Color.urgent
                   font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                   font.pixelSize: Style.font.subtitle
                 }
@@ -452,14 +459,16 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
+                  textFormat: Text.PlainText
                   text: row.net ? (row.net.ssid || "Hidden") : ""
-                  color: root.panel ? root.panel.fg : Color.foreground
+                  color: root.panel ? root.panel.fg : Commons.Color.foreground
                   font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                   font.pixelSize: Style.font.body
                   elide: Text.ElideRight
                   width: parent.width
                 }
                 Text {
+                  textFormat: Text.PlainText
                   text: row.statusText
                   visible: row.statusText !== ""
                   height: visible ? implicitHeight : 0
@@ -497,7 +506,7 @@ Item {
                 placeholderText: "Passphrase"
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.body
-                foreground: root.panel ? root.panel.fg : Color.foreground
+                foreground: root.panel ? root.panel.fg : Commons.Color.foreground
                 horizontalPadding: Style.spacing.controlGap
                 verticalPadding: Style.spacing.controlPaddingY
                 enabled: !row.isBusy
@@ -519,16 +528,17 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 height: Style.spacing.controlHeight
-                color: Style.normalFillFor(root.panel ? root.panel.fg : Color.foreground)
-                borderSpec: Border.controlSpec("normal", root.panel ? root.panel.fg : Color.foreground, root.panel ? root.panel.fg : Color.foreground)
+                color: Style.normalFillFor(root.panel ? root.panel.fg : Commons.Color.foreground)
+                borderSpec: Border.controlSpec("normal", root.panel ? root.panel.fg : Commons.Color.foreground, root.panel ? root.panel.fg : Commons.Color.foreground)
                 radius: Style.cornerRadius
 
                 Text {
+                  textFormat: Text.PlainText
                   anchors.fill: parent
                   horizontalAlignment: Text.AlignHCenter
                   verticalAlignment: Text.AlignVCenter
                   text: row.isFailed ? "Wrong password" : "Connecting..."
-                  color: row.isFailed ? Color.urgent : (root.panel ? root.panel.fg : Color.foreground)
+                  color: row.isFailed ? Commons.Color.urgent : (root.panel ? root.panel.fg : Commons.Color.foreground)
                   font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                   font.pixelSize: Style.font.bodySmall
                 }
@@ -542,7 +552,7 @@ Item {
                 enabled: row.net && pwField.text.length > 0
                 iconText: "󰄬"
                 tooltipText: "Connect"
-                foreground: root.panel ? root.panel.fg : Color.foreground
+                foreground: root.panel ? root.panel.fg : Commons.Color.foreground
                 fontFamily: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 onClicked: {
                   if (pwField.text.length > 0) root.connectWithPassphrase(row.net.ssid, pwField.text)
@@ -556,9 +566,10 @@ Item {
 
     // No wifi hardware
     Text {
+      textFormat: Text.PlainText
       visible: !root.wifiStationAvailable
       text: "No Wi-Fi adapter found"
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
       font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.body
       anchors.horizontalCenter: parent.horizontalCenter

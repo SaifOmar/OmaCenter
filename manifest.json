@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "so.omacenter",
   "name": "OmaCenter",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "author": "saif",
   "license": "MIT",
-  "description": "A macOS-style control center: connectivity circles, focus and night light tiles, sound and display sliders, now playing, theme, and power actions in one frosted tile grid.",
+  "description": "A modular macOS-style Control Center for Omarchy: Wi-Fi, Bluetooth, Tailscale, microphone, Do Not Disturb, battery and power profiles, screenshots, theme switcher, media player, display brightness, night light, and sound sliders.",
   "kinds": [
     "bar-widget"
   ],

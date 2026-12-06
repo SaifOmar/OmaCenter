@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 CursorSurface {
@@ -90,10 +91,17 @@ CursorSurface {
     return mins + ":" + (secs < 10 ? "0" : "") + secs
   }
 
+  function safeArtUrl(raw) {
+    var s = String(raw || "").trim()
+    if (s.length === 0 || s.length > 2048) return ""
+    if (s.indexOf("file://") === 0 || s.indexOf("https://") === 0) return s
+    return ""
+  }
+
   // Force position updates — MPRIS position is not reactive
   Timer {
     interval: 1000
-    running: root.player !== null && root.player.isPlaying
+    running: (root.panel ? root.panel.opened : false) && root.player !== null && root.player.isPlaying
     repeat: true
     onTriggered: if (root.player) root.player.positionChanged()
   }
@@ -101,13 +109,13 @@ CursorSurface {
   hasCursor: false
   radius: Style.space(14)
   color: mouseArea.containsMouse
-    ? Util.alpha(panel ? panel.fg : Color.foreground, 0.12)
-    : Util.alpha(panel ? panel.fg : Color.foreground, 0.055)
+    ? Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.12)
+    : Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.055)
   border.width: mouseArea.containsMouse ? Math.max(1, Style.normalBorderWidth) : 0
-  border.color: Util.alpha(panel ? panel.fg : Color.foreground, 0.4)
+  border.color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.4)
   clip: true
 
-  Behavior on color { ColorAnimation { duration: 120 } }
+  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
 
   // ─── Art Background (fills entire tile) ─────────────────────
 
@@ -127,18 +135,19 @@ CursorSurface {
         anchors.fill: parent
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+        source: (root.panel && root.panel.opened && root.player) ? root.safeArtUrl(root.player.trackArtUrl) : ""
       }
 
       Rectangle {
         anchors.fill: parent
-        color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.12)
+        color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.12)
         visible: artImage.status !== Image.Ready
 
         Text {
+          textFormat: Text.PlainText
           anchors.centerIn: parent
           text: "󰝚"
-          color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.3)
+          color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.3)
           font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
           font.pixelSize: Style.space(36)
         }
@@ -203,6 +212,7 @@ CursorSurface {
     spacing: Style.space(1)
 
     Text {
+      textFormat: Text.PlainText
       width: parent.width
       text: root.hasMedia ? root.mediaTitle : "Nothing Playing"
       color: "white"
@@ -213,6 +223,7 @@ CursorSurface {
     }
 
     Text {
+      textFormat: Text.PlainText
       width: parent.width
       visible: root.hasMedia && root.mediaArtist !== ""
       text: root.mediaArtist
@@ -236,6 +247,7 @@ CursorSurface {
     z: 10
 
     Text {
+      textFormat: Text.PlainText
       anchors.centerIn: parent
       text: "󰓃"
       color: "white"
@@ -312,7 +324,7 @@ CursorSurface {
             running: root.mediaPlaying
             from: 0
             to: Math.PI * 2
-            duration: 1700
+            duration: Style.duration(1700)
             loops: Animation.Infinite
           }
 
@@ -371,6 +383,7 @@ CursorSurface {
       Row {
         width: parent.width
         Text {
+          textFormat: Text.PlainText
           text: root.formatTime(root.mediaPosition)
           color: "#99ffffff"
           font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
@@ -380,6 +393,7 @@ CursorSurface {
         Item { width: parent.width - elapsedText2.implicitWidth - totalText2.implicitWidth; height: 1 }
 
         Text {
+          textFormat: Text.PlainText
           id: totalText2
           text: root.formatTime(root.mediaDuration)
           color: "#99ffffff"
@@ -389,6 +403,7 @@ CursorSurface {
       }
 
       Text {
+        textFormat: Text.PlainText
         id: elapsedText2
         text: root.formatTime(root.mediaPosition)
         color: "#99ffffff"
@@ -415,6 +430,7 @@ CursorSurface {
       color: Qt.rgba(0, 0, 0, 0.3)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: "󰒮"
         color: "white"
@@ -439,6 +455,7 @@ CursorSurface {
       color: Qt.rgba(0, 0, 0, 0.4)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: root.mediaPlaying ? "󰏤" : "󰐊"
         color: "white"
@@ -463,6 +480,7 @@ CursorSurface {
       color: Qt.rgba(0, 0, 0, 0.3)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: "󰒭"
         color: "white"

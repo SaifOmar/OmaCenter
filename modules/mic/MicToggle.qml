@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 CursorSurface {
@@ -22,10 +23,12 @@ CursorSurface {
 
   hasCursor: false
   radius: Style.space(14)
-  color: Util.alpha(panel ? panel.fg : Color.foreground, (!micMuted || mouseArea.containsMouse) ? 0.12 : 0.055)
+  color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, (!micMuted || mouseArea.containsMouse) ? 0.12 : 0.055)
   border.width: mouseArea.containsMouse ? Math.max(1, Style.normalBorderWidth) : 0
-  border.color: Util.alpha(panel ? panel.fg : Color.foreground, 0.4)
-  Behavior on color { ColorAnimation { duration: 120 } }
+  border.color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.4)
+  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+  scale: mouseArea.pressed ? 0.97 : 1.0
+  Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
   Column {
     anchors.centerIn: parent
@@ -36,21 +39,23 @@ CursorSurface {
       height: width
       radius: width / 2
       anchors.horizontalCenter: parent.horizontalCenter
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, !root.micMuted ? 0.18 : 0.13)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, !root.micMuted ? 0.18 : 0.13)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: !root.micMuted ? "󰍬" : "󰍭"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
     }
 
     Text {
+      textFormat: Text.PlainText
       anchors.horizontalCenter: parent.horizontalCenter
       text: root.micStatus
-      color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+      color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
       font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
       font.pixelSize: Style.font.caption
       font.bold: true

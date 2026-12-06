@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 CursorSurface {
@@ -14,17 +15,23 @@ CursorSurface {
   property string currentTheme: "Omarchy"
   property string pendingThemeName: ""
 
+  function sanitizeThemeName(raw) {
+    var s = String(raw || "").trim()
+    if (s.length === 0 || s.length > 64) return ""
+    if (s.indexOf("..") !== -1 || s.indexOf("/") !== -1 || s.indexOf("\\") !== -1) return ""
+    return /^[A-Za-z0-9._ -]+$/.test(s) ? s : ""
+  }
+
   function updateTheme(raw) {
-    var t = raw.trim()
+    var t = sanitizeThemeName(raw)
     if (t) root.currentTheme = t
   }
 
   function applyThemeChoice(raw) {
-    var choice = raw.trim()
+    var choice = String(raw || "").trim()
     if (!choice) return
-    // Extract theme name from path: /path/to/Theme.qml -> Theme
     var baseName = choice.split("/").pop()
-    var themeName = baseName.split(".")[0]
+    var themeName = sanitizeThemeName(baseName.split(".")[0])
     if (themeName) {
       root.pendingThemeName = themeName
       setThemeProc.running = true
@@ -34,11 +41,11 @@ CursorSurface {
   // Background process to check active theme name
   Process {
     id: themeProc
-    command: ["cat", Quickshell.env("HOME") + "/.local/state/omarchy/current/theme.name"]
+    command: ["omarchy-theme-current"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        var result = text.trim()
+        var result = String(text || "").trim()
         root.updateTheme(result || "Omarchy")
       }
     }
@@ -63,7 +70,7 @@ CursorSurface {
 
   Timer {
     interval: 4000
-    running: true
+    running: root.panel ? root.panel.opened : false
     repeat: true
     triggeredOnStart: true
     onTriggered: {
@@ -73,10 +80,12 @@ CursorSurface {
 
   hasCursor: false
   radius: Style.space(14)
-  color: Util.alpha(panel ? panel.fg : Color.foreground, mouseArea.containsMouse ? 0.12 : 0.055)
+  color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, mouseArea.containsMouse ? 0.12 : 0.055)
   border.width: mouseArea.containsMouse ? Math.max(1, Style.normalBorderWidth) : 0
-  border.color: Util.alpha(panel ? panel.fg : Color.foreground, 0.4)
-  Behavior on color { ColorAnimation { duration: 120 } }
+  border.color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.4)
+  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+  scale: mouseArea.pressed ? 0.97 : 1.0
+  Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
   implicitHeight: Style.space(58)
 
   MouseArea {
@@ -102,12 +111,13 @@ CursorSurface {
       height: width
       radius: width / 2
       anchors.verticalCenter: parent.verticalCenter
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: "󰔎"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
@@ -119,8 +129,9 @@ CursorSurface {
       width: parent.width - Style.space(54)
 
       Text {
+        textFormat: Text.PlainText
         text: "Theme"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
         font.bold: true
@@ -129,8 +140,9 @@ CursorSurface {
       }
 
       Text {
+        textFormat: Text.PlainText
         text: root.currentTheme
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         elide: Text.ElideRight

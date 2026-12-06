@@ -1,48 +1,66 @@
 # OmaCenter
 
-OmaCenter is a modular Omarchy shell control center. It presents common system controls in one panel, with expandable modules for settings that need more room.
+OmaCenter is a modular Omarchy 4.5 / 4.6+ shell control center. It brings everyday system controls into one frosted tile grid, with expandable sub-panels for controls that need more room.
+
+![OmaCenter panel open, showing Wi-Fi, Bluetooth, Tailscale, microphone, media controls, battery, Do Not Disturb, screenshot, theme, display, night light, and sound sliders](preview.png)
 
 ## Features
 
-- Connectivity: Wi-Fi, Bluetooth, Tailscale, and microphone controls.
-- Focus and media: Do Not Disturb, per-player media controls and volume, battery and power profiles, quick theme switching, sound-output selection, and screenshots.
-- System controls: output volume, display brightness and monitor settings, and night-light warmth.
-- Modules are discovered from `modules/*/module.json` and laid out by `layout_manager.py`.
-
-Some features depend on the corresponding system service or utility being installed and available (for example, NetworkManager, Bluetooth, Tailscale, PipeWire, or UPower).
-
-![OmaCenter panel open, showing connection and DnD tiles, media controls, battery, screenshot, theme, display, night light, and sound sliders](assets/preview.png)
+- **Connectivity**: Wi-Fi, Bluetooth, Tailscale, and microphone toggles with expandable Wi-Fi and Bluetooth panels.
+- **Focus & Media**: Do Not Disturb, battery and power profiles, quick theme switching, screenshot capture tools, sound-output selection, and per-player MPRIS media controls with album art.
+- **System Sliders**: Display brightness and monitor controls, night-light color temperature warmth, and PipeWire output volume.
+- **Omarchy-native motion & theming**: Follows your active Omarchy theme, font scaling, RTL layout, and `omarchy toggle animations` live.
+- **Modular architecture**: Modules are discovered from `modules/*/module.json` and validated by `layout_manager.py`.
 
 ## Install
 
-OmaCenter requires Omarchy and its Quickshell-based shell. Once this repository is published, install it with Omarchy's plugin manager, replacing the URL with this repository's GitHub clone URL:
+Install with Omarchy's plugin manager:
 
-```sh
+```bash
 omarchy plugin add https://github.com/SaifOmar/OmaCenter.git --enable
+omarchy bar put so.omacenter --section right
 ```
 
-The plugin manager installs the plugin and enables the `so.omacenter` bar widget. If it does not appear immediately, restart the shell:
+If the bar widget does not appear immediately, restart the shell:
 
-```sh
+```bash
 omarchy restart shell
 ```
 
 ## Update
 
-Update the installed Git-managed plugin with:
-
-```sh
+```bash
 omarchy plugin update so.omacenter
 ```
 
-If the update does not appear in the shell, restart it with `omarchy restart shell`.
+## Dependencies
+
+OmaCenter runs inside `omarchy-shell` (Omarchy 4.5 / 4.6+) and uses built-in Omarchy commands and standard desktop utilities:
+
+- **Python 3**: Runs `layout_manager.py` to validate and lay out `modules/*/module.json`.
+- **Omarchy CLI & Quickshell services**: `omarchy-shell`, `omarchy-bluetooth-power`, `omarchy-brightness-display`, `omarchy-hyprland-monitor-scaling`, `omarchy-powerprofiles-list`, `omarchy-powerprofiles-set`, `omarchy-theme-current`, `omarchy-theme-switcher`, `omarchy-theme-set`, `omarchy-toggle-nightlight`, `omarchy-toggle-notification-silencing`, plus Quickshell's `Pipewire`, `Mpris`, and `UPower` services.
+- **Optional utilities**: `hyprctl` (display modes and night-light temperature), `pactl` (per-app audio routing), `tailscale` (Tailscale toggle). Unavailable utilities degrade gracefully.
+
+## Security & Privacy
+
+No sudo or pkexec is required. Commands run directly as unprivileged argument arrays without shell interpolation, all dynamic UI text renders as `Text.PlainText`, background polling pauses while the panel is closed, and `layout_manager.py` validates module descriptors against path traversal.
+
+## Removal
+
+```bash
+omarchy plugin remove so.omacenter
+```
+
+If needed, restart the shell with `omarchy restart shell`.
 
 ## Development
 
-The panel is defined in `Panel.qml`; reusable controls live under `modules/`. Each module has a `module.json` descriptor, a collapsed entry point, and optionally an expanded panel. `layout_manager.py` discovers and validates the module descriptors before the panel loads them.
+Run the layout-manager unit tests from the repository root:
 
-Run the layout-manager tests from the repository root with:
-
-```sh
+```bash
 python3 -m unittest discover -s tests
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

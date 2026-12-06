@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 CursorSurface {
@@ -12,10 +13,12 @@ CursorSurface {
 
   hasCursor: false
   radius: Style.space(14)
-  color: Util.alpha(panel ? panel.fg : Color.foreground, mouseArea.containsMouse ? 0.12 : 0.055)
+  color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, mouseArea.containsMouse ? 0.12 : 0.055)
   border.width: mouseArea.containsMouse ? Math.max(1, Style.normalBorderWidth) : 0
-  border.color: Util.alpha(panel ? panel.fg : Color.foreground, 0.4)
-  Behavior on color { ColorAnimation { duration: 120 } }
+  border.color: Util.alpha(panel ? panel.fg : Commons.Color.foreground, 0.4)
+  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+  scale: mouseArea.pressed ? 0.97 : 1.0
+  Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
   implicitHeight: Style.space(58)
 
   MouseArea {
@@ -38,12 +41,13 @@ CursorSurface {
       height: width
       radius: width / 2
       anchors.verticalCenter: parent.verticalCenter
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.13)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.13)
 
       Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         text: "󰹑"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.icon
       }
@@ -55,8 +59,9 @@ CursorSurface {
       width: parent.width - Style.space(54)
 
       Text {
+        textFormat: Text.PlainText
         text: "Screenshot"
-        color: root.panel ? root.panel.fg : Color.foreground
+        color: root.panel ? root.panel.fg : Commons.Color.foreground
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
         font.bold: true
@@ -65,8 +70,9 @@ CursorSurface {
       }
 
       Text {
+        textFormat: Text.PlainText
         text: "Capture tools"
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         elide: Text.ElideRight

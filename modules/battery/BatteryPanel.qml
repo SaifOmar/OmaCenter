@@ -3,7 +3,9 @@ import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -15,8 +17,11 @@ Item {
 
   implicitHeight: batteryContent.implicitHeight
 
-  property int batteryPercent: 100
-  property bool isCharging: false
+  readonly property var batteryDevice: UPower.displayDevice
+  readonly property int batteryPercent: batteryDevice && batteryDevice.ready && isFinite(batteryDevice.percentage)
+    ? Math.max(0, Math.min(100, Math.round(batteryDevice.percentage * 100))) : 100
+  readonly property bool isCharging: batteryDevice && batteryDevice.ready
+    ? (batteryDevice.state === UPowerDeviceState.Charging || batteryDevice.state === UPowerDeviceState.FullyCharged) : false
   property string activeProfile: "balanced"
 
   readonly property var profiles: [
@@ -24,22 +29,6 @@ Item {
     { id: "balanced", name: "Balanced", icon: "󰾅", desc: "Balanced power & performance" },
     { id: "power-saver", name: "Power Saver", icon: "󰌪", desc: "Preserve battery runtime" }
   ]
-
-  function updateBattery(raw) {
-    try {
-      var lines = raw.trim().split("\n")
-      if (lines.length >= 1) {
-        var pct = parseInt(lines[0].trim(), 10)
-        if (!isNaN(pct)) root.batteryPercent = Math.max(0, Math.min(100, pct))
-      }
-      if (lines.length >= 2) {
-        var status = lines[1].trim().toLowerCase()
-        root.isCharging = status === "charging"
-      }
-    } catch (e) {
-      console.warn("OmaCenter: failed to parse battery status:", e.message)
-    }
-  }
 
   function updateProfile(raw) {
     var lines = String(raw || "").split("\n")
@@ -53,19 +42,10 @@ Item {
   }
 
   function setPowerProfile(profId) {
+    if (["performance", "balanced", "power-saver"].indexOf(profId) === -1) return
     if (actionProc.running) return
     actionProc.command = ["omarchy-powerprofiles-set", "autodetect", profId]
     actionProc.running = true
-  }
-
-  Process {
-    id: battProc
-    // sh -c needed for glob expansion (BAT*) and fallback — command is hardcoded, no user input
-    command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status 2>/dev/null || echo '100\\nDischarging'"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.updateBattery(text)
-    }
   }
 
   Process {
@@ -92,7 +72,6 @@ Item {
   }
 
   Component.onCompleted: {
-    battProc.running = true
     profProc.running = true
   }
 
@@ -106,7 +85,7 @@ Item {
       width: parent.width
       height: Style.space(70)
       radius: Style.space(14)
-      color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.05)
+      color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.05)
 
       Row {
         anchors.fill: parent
@@ -118,12 +97,13 @@ Item {
           height: width
           radius: width / 2
           anchors.verticalCenter: parent.verticalCenter
-          color: Util.alpha(root.panel ? root.panel.fg : Color.foreground, root.isCharging ? 0.18 : 0.1)
+          color: Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, root.isCharging ? 0.18 : 0.1)
 
           Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: root.isCharging ? "󰂄" : (root.batteryPercent >= 80 ? "󰁹" : (root.batteryPercent >= 40 ? "󰁽" : "󰁺"))
-            color: root.panel ? root.panel.fg : Color.foreground
+            color: root.panel ? root.panel.fg : Commons.Color.foreground
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.space(24)
           }
@@ -134,16 +114,18 @@ Item {
           spacing: Style.space(2)
 
           Text {
+            textFormat: Text.PlainText
             text: root.batteryPercent + "%"
-            color: root.panel ? root.panel.fg : Color.foreground
+            color: root.panel ? root.panel.fg : Commons.Color.foreground
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.title
             font.bold: true
           }
 
           Text {
+            textFormat: Text.PlainText
             text: root.isCharging ? "Charging" : "Discharging"
-            color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+            color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
             font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.caption
           }
@@ -157,8 +139,9 @@ Item {
       spacing: Style.space(6)
 
       Text {
+        textFormat: Text.PlainText
         text: "POWER PROFILES"
-        color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+        color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
         font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
         font.bold: true
@@ -174,8 +157,8 @@ Item {
           height: Style.space(48)
           radius: Style.space(10)
           color: isSelected
-            ? Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.08)
-            : Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.03)
+            ? Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.08)
+            : Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.03)
 
           Row {
             anchors.fill: parent
@@ -183,10 +166,11 @@ Item {
             spacing: Style.space(10)
 
             Text {
+              textFormat: Text.PlainText
               text: modelData.icon
               color: isSelected
-                ? (root.panel ? root.panel.fg : Color.foreground)
-                : Util.alpha(root.panel ? root.panel.fg : Color.foreground, 0.6)
+                ? (root.panel ? root.panel.fg : Commons.Color.foreground)
+                : Util.alpha(root.panel ? root.panel.fg : Commons.Color.foreground, 0.6)
               font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.icon
               anchors.verticalCenter: parent.verticalCenter
@@ -198,8 +182,9 @@ Item {
               width: parent.width - Style.space(40)
 
               Text {
+                textFormat: Text.PlainText
                 text: modelData.name
-                color: root.panel ? root.panel.fg : Color.foreground
+                color: root.panel ? root.panel.fg : Commons.Color.foreground
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.body
                 font.bold: isSelected
@@ -208,8 +193,9 @@ Item {
               }
 
               Text {
+                textFormat: Text.PlainText
                 text: modelData.desc
-                color: Qt.darker(root.panel ? root.panel.fg : Color.foreground, 1.4)
+                color: Qt.darker(root.panel ? root.panel.fg : Commons.Color.foreground, 1.4)
                 font.family: root.panel && root.panel.bar ? root.panel.bar.fontFamily : Style.font.family
                 font.pixelSize: Style.font.caption
                 elide: Text.ElideRight

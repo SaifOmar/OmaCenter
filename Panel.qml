@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -57,14 +58,9 @@ Panel {
     // ─── Shared styling ────────────────────────────────────────
 
     readonly property int panelWidth: root.setting("width", 400)
-    readonly property color fg: bar ? bar.foreground : Color.foreground
-    readonly property color hoverFill: Style.hoverFillFor(fg, Color.accent)
-    readonly property color selectedFill: Style.selectedFillFor(fg, Color.accent)
-
-    function setting(name, fallback) {
-        var value = root.bar && typeof root.bar.setting === "function" ? root.bar.setting(name) : undefined;
-        return value === undefined || value === null ? fallback : value;
-    }
+    readonly property color fg: bar ? bar.foreground : Commons.Color.foreground
+    readonly property color hoverFill: Style.hoverFillFor(fg, Commons.Color.accent)
+    readonly property color selectedFill: Style.selectedFillFor(fg, Commons.Color.accent)
 
     function luminance(c) {
         return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -118,11 +114,13 @@ Panel {
         open: root.opened
         focusTarget: keyCatcher
         contentWidth: panel.fittedContentWidth(Style.space(root.panelWidth))
-        contentHeight: panel.fittedContentHeight(expandedModuleHost.visible ? expandedModuleHost.implicitHeight : mainColumn.implicitHeight)
+        contentHeight: panel.fittedContentHeight(root.expandedModuleId !== "" ? expandedModuleHost.implicitHeight : mainColumn.implicitHeight)
 
         PanelKeyCatcher {
             id: keyCatcher
             anchors.fill: parent
+            LayoutMirroring.enabled: Commons.I18n.rightToLeft
+            LayoutMirroring.childrenInherit: true
             onCloseRequested: {
                 if (root.expandedModuleId)
                     root.collapseExpanded();
@@ -134,7 +132,23 @@ Panel {
 
             Column {
                 id: mainColumn
-                visible: !root.expandedModuleId && root.moduleConfigsLoaded
+                readonly property bool activeView: !root.expandedModuleId && root.moduleConfigsLoaded
+                property real viewShown: activeView ? 1 : 0
+                Behavior on viewShown {
+                    id: mainShownBehavior
+                    NumberAnimation {
+                        duration: Style.duration(mainShownBehavior.targetValue > 0 ? 180 : 120)
+                        easing.type: Easing.Bezier
+                        easing.bezierCurve: Style.easeOut
+                    }
+                }
+                visible: viewShown > 0
+                enabled: activeView
+                opacity: viewShown
+                scale: 0.97 + 0.03 * viewShown
+                transform: Translate {
+                    x: (1 - mainColumn.viewShown) * (Commons.I18n.rightToLeft ? Style.space(10) : -Style.space(10))
+                }
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
@@ -268,7 +282,23 @@ Panel {
 
             ModuleHost {
                 id: expandedModuleHost
-                visible: root.expandedModuleId !== ""
+                readonly property bool activeView: root.expandedModuleId !== ""
+                property real viewShown: activeView ? 1 : 0
+                Behavior on viewShown {
+                    id: expandedShownBehavior
+                    NumberAnimation {
+                        duration: Style.duration(expandedShownBehavior.targetValue > 0 ? 180 : 120)
+                        easing.type: Easing.Bezier
+                        easing.bezierCurve: Style.easeOut
+                    }
+                }
+                visible: viewShown > 0
+                enabled: activeView
+                opacity: viewShown
+                scale: 0.97 + 0.03 * viewShown
+                transform: Translate {
+                    x: (1 - expandedModuleHost.viewShown) * (Commons.I18n.rightToLeft ? -Style.space(10) : Style.space(10))
+                }
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
