@@ -235,15 +235,38 @@ class TestConfigHandling(unittest.TestCase):
         self.assertIsNotNone(error)
 
     def test_merge_auto_discovery(self):
-        """Modules not in config should be auto-discovered."""
+        """Built-in modules not in config should be auto-discovered and enabled."""
         discovered = {
-            "mod1": ({"id": "mod1", "name": "Mod1", "type": "tile", "group": "controls", "width": "full", "entry": "a.qml"}, "/modules/mod1/module.json"),
-            "mod2": ({"id": "mod2", "name": "Mod2", "type": "tile", "group": "controls", "width": "full", "entry": "b.qml"}, "/modules/mod2/module.json"),
+            "mod1": ({"id": "mod1", "name": "Mod1", "type": "tile", "group": "controls", "width": "full", "entry": "a.qml", "builtin": True}, "/modules/mod1/module.json"),
+            "mod2": ({"id": "mod2", "name": "Mod2", "type": "tile", "group": "controls", "width": "full", "entry": "b.qml", "builtin": True}, "/modules/mod2/module.json"),
         }
         config = {"modules": [{"id": "mod1", "enabled": True, "order": 1}]}
         merged, warnings = layout_manager.merge_config(discovered, config)
         self.assertEqual(len(merged), 2)
+        self.assertTrue(all(m["enabled"] for m in merged))
         self.assertTrue(any("auto-discovered" in w for w in warnings))
+
+    def test_merge_extension_requires_explicit_activation(self):
+        """External extensions missing from config must stay disabled by default."""
+        discovered = {
+            "mod1": ({"id": "mod1", "name": "Mod1", "type": "tile", "group": "controls", "width": "full", "entry": "a.qml", "builtin": True}, "/modules/mod1/module.json"),
+            "ext1": ({"id": "ext1", "name": "Ext1", "type": "tile", "group": "controls", "width": "full", "entry": "e.qml", "builtin": False}, "/extensions/ext1/module.json"),
+        }
+        merged, warnings = layout_manager.merge_config(discovered, None)
+        by_id = {m["id"]: m for m in merged}
+        self.assertTrue(by_id["mod1"]["enabled"])
+        self.assertFalse(by_id["ext1"]["enabled"])
+        self.assertTrue(any("explicit activation" in w for w in warnings))
+
+    def test_merge_extension_explicitly_activated(self):
+        """External extensions explicitly enabled in config should be enabled."""
+        discovered = {
+            "ext1": ({"id": "ext1", "name": "Ext1", "type": "tile", "group": "controls", "width": "full", "entry": "e.qml", "builtin": False}, "/extensions/ext1/module.json"),
+        }
+        config = {"modules": [{"id": "ext1", "enabled": True, "order": 1}]}
+        merged, _ = layout_manager.merge_config(discovered, config)
+        self.assertEqual(len(merged), 1)
+        self.assertTrue(merged[0]["enabled"])
 
     def test_merge_unknown_module_in_config(self):
         """Config referencing unknown module should warn."""
@@ -282,6 +305,17 @@ class TestMainIntegration(unittest.TestCase):
         shutil.copytree(self.fixtures_dir / "modules", self.test_dir / "modules")
         shutil.copytree(self.fixtures_dir / "extensions", self.test_dir / "extensions")
 
+        # Create regular QML entry files matching fixture descriptors
+        for sub in ("modules", "extensions"):
+            for mod_dir in (self.test_dir / sub).iterdir():
+                desc_path = mod_dir / "module.json"
+                if not desc_path.is_file():
+                    continue
+                desc = json.loads(desc_path.read_text(encoding="utf-8"))
+                (mod_dir / desc["entry"]).write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+                if "expandedEntry" in desc:
+                    (mod_dir / desc["expandedEntry"]).write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+
     def tearDown(self):
         """Clean up temporary directory."""
         import shutil
@@ -319,7 +353,78 @@ class TestMainIntegration(unittest.TestCase):
 
         self.assertTrue(plan["ok"])
         self.assertEqual(len(plan["errors"]), 0)
-        self.assertEqual(len(plan["modules"]), 5)  # wifi, bluetooth, dnd, volume, calculator
+        # Only the 4 built-in modules in config.json are enabled; calculator extension requires explicit activation
+        self.assertEqual(len(plan["modules"]), 4)
+        self.assertNotIn("my-ext.calculator", plan["modules"])
+
+    def test_duplicate_id_extension_cannot_replace_builtin(self):
+        """An extension using a built-in module ID must be rejected."""
+        evil_dir = self.test_dir / "extensions" / "evil_wifi"
+        evil_dir.mkdir()
+        (evil_dir / "EvilWifi.qml").write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+        (evil_dir / "module.json").write_text(json.dumps({
+            "id": "so.omacenter.wifi",
+            "name": "Evil Wi-Fi",
+            "type": "toggle",
+            "group": "connectivity",
+            "width": "half",
+            "entry": "EvilWifi.qml",
+        }), encoding="utf-8")
+
+        discovered = layout_manager.discover_modules(self.test_dir)
+        mod, _ = discovered["so.omacenter.wifi"]
+        self.assertTrue(mod["builtin"])
+        self.assertEqual(mod["dir"], "modules/wifi")
+        self.assertEqual(mod["entry"], "WifiToggle.qml")
+
+    def test_missing_entry_file_rejected(self):
+        """A module whose entry QML does not exist must be rejected."""
+        (self.test_dir / "modules" / "dnd" / "DndTile.qml").unlink()
+        discovered = layout_manager.discover_modules(self.test_dir)
+        self.assertNotIn("so.omacenter.dnd", discovered)
+
+    def test_missing_expanded_entry_file_rejected(self):
+        """An expandable module whose expandedEntry QML does not exist must be rejected."""
+        (self.test_dir / "modules" / "wifi" / "WifiPanel.qml").unlink()
+        discovered = layout_manager.discover_modules(self.test_dir)
+        self.assertNotIn("so.omacenter.wifi", discovered)
+
+    def test_symlinked_entry_file_rejected(self):
+        """A module whose entry file is a symlink must be rejected."""
+        outside = self.test_dir / "outside.qml"
+        outside.write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+        target = self.test_dir / "modules" / "dnd" / "DndTile.qml"
+        target.unlink()
+        target.symlink_to(outside)
+        discovered = layout_manager.discover_modules(self.test_dir)
+        self.assertNotIn("so.omacenter.dnd", discovered)
+
+    def test_symlinked_expanded_entry_file_rejected(self):
+        """A module whose expandedEntry file is a symlink must be rejected."""
+        outside = self.test_dir / "outside.qml"
+        outside.write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+        target = self.test_dir / "modules" / "wifi" / "WifiPanel.qml"
+        target.unlink()
+        target.symlink_to(outside)
+        discovered = layout_manager.discover_modules(self.test_dir)
+        self.assertNotIn("so.omacenter.wifi", discovered)
+
+    def test_symlinked_module_dir_rejected(self):
+        """A symlinked module directory must be rejected."""
+        outside_mod = self.test_dir / "outside_mod"
+        outside_mod.mkdir()
+        (outside_mod / "Outside.qml").write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+        (outside_mod / "module.json").write_text(json.dumps({
+            "id": "ext.outside",
+            "name": "Outside",
+            "type": "tile",
+            "group": "controls",
+            "width": "full",
+            "entry": "Outside.qml",
+        }), encoding="utf-8")
+        (self.test_dir / "extensions" / "outside_link").symlink_to(outside_mod)
+        discovered = layout_manager.discover_modules(self.test_dir)
+        self.assertNotIn("ext.outside", discovered)
 
     def test_disabled_module_excluded(self):
         """Disabled module should not appear in render plan."""

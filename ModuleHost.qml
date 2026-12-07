@@ -14,13 +14,31 @@ Item {
   property bool expandable: false
   property var moduleConfig: ({})
 
+  readonly property string _pluginRootUrl: String(Qt.resolvedUrl("."))
   readonly property bool isExpanded: panel && panel.expandedModuleId !== "" && panel.expandedModuleId === moduleId
+
+  function _isSafeEntryName(filename) {
+    var s = String(filename || "")
+    return /^[A-Za-z0-9._-]+\.qml$/.test(s) && s.indexOf("..") === -1
+  }
+
+  function _resolveSafeSource(dirUrl, filename) {
+    var dir = String(dirUrl || "")
+    if (!dir || !_isSafeEntryName(filename)) return ""
+    if (dir.indexOf("..") !== -1 || dir.indexOf("\\") !== -1) return ""
+    if (dir.indexOf(_pluginRootUrl) !== 0) return ""
+    var rel = dir.slice(_pluginRootUrl.length).replace(/\/+$/, "")
+    if (!/^(modules|extensions)\/[A-Za-z0-9._-]+$/.test(rel)) return ""
+    return dir.replace(/\/+$/, "") + "/" + filename
+  }
 
   property string _resolvedExpandedSource: ""
 
   onIsExpandedChanged: {
     if (isExpanded && host.expandedEntry) {
-      _resolvedExpandedSource = host.moduleDir + "/" + host.expandedEntry
+      _resolvedExpandedSource = _resolveSafeSource(host.moduleDir, host.expandedEntry)
+    } else if (!isExpanded) {
+      _resolvedExpandedSource = ""
     }
   }
 
@@ -36,7 +54,7 @@ Item {
     id: collapsedLoader
     anchors.fill: parent
     visible: !host.isExpanded
-    source: host.entry ? host.moduleDir + "/" + host.entry : ""
+    source: host._resolveSafeSource(host.moduleDir, host.entry)
 
     onLoaded: {
       item.panel = host.panel

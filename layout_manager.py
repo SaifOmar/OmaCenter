@@ -16,6 +16,7 @@ Called from QML via Process:
 
 import json
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -196,21 +197,57 @@ def validate_constraints(modules_by_group):
 
 # ── Module discovery ────────────────────────────────────────────────────────
 
+def is_regular_non_symlink_file(path):
+    """Return True only if path exists, is not a symlink, and is a regular file."""
+    try:
+        st = path.lstat()
+    except OSError:
+        return False
+    return stat.S_ISREG(st.st_mode)
+
+
+def verify_entry_file(module_dir, filename):
+    """Verify filename resolves to a regular, non-symlink .qml file inside module_dir."""
+    if (
+        not isinstance(filename, str)
+        or not filename.endswith(".qml")
+        or "/" in filename
+        or "\\" in filename
+        or ".." in filename
+    ):
+        return False
+    candidate = module_dir / filename
+    if not is_regular_non_symlink_file(candidate):
+        return False
+    try:
+        return candidate.resolve().parent == module_dir.resolve()
+    except OSError:
+        return False
+
+
 def discover_modules(base_dir):
     """Scan modules/ and extensions/ for module.json files.
 
     Returns dict of {module_id: (module_dict, path)}.
     """
     modules = {}
+    base_dir = Path(base_dir)
+    base_resolved = base_dir.resolve()
     for sub_dir in ("modules", "extensions"):
+        is_builtin = sub_dir == "modules"
         dir_path = base_dir / sub_dir
-        if not dir_path.is_dir():
+        if dir_path.is_symlink() or not dir_path.is_dir():
+            continue
+        sub_resolved = dir_path.resolve()
+        if sub_resolved.parent != base_resolved:
             continue
         for entry in sorted(dir_path.iterdir()):
             if entry.is_symlink() or not entry.is_dir():
                 continue
+            if entry.resolve().parent != sub_resolved:
+                continue
             module_json = entry / "module.json"
-            if module_json.is_symlink() or not module_json.is_file():
+            if not is_regular_non_symlink_file(module_json):
                 continue
             data, error = read_json(module_json)
             if error:
@@ -221,8 +258,28 @@ def discover_modules(base_dir):
                 for err in schema_errors:
                     print(f"Warning: {err}", file=sys.stderr)
                 continue
+            if not verify_entry_file(entry, module["entry"]):
+                print(
+                    f"Warning: {module_json}: entry '{module['entry']}' is missing, symlinked, or outside module directory",
+                    file=sys.stderr,
+                )
+                continue
+            if "expandedEntry" in module and not verify_entry_file(entry, module["expandedEntry"]):
+                print(
+                    f"Warning: {module_json}: expandedEntry '{module['expandedEntry']}' is missing, symlinked, or outside module directory",
+                    file=sys.stderr,
+                )
+                continue
+            mod_id = module["id"]
+            if mod_id in modules:
+                print(
+                    f"Warning: {module_json}: duplicate module id '{mod_id}' ignored",
+                    file=sys.stderr,
+                )
+                continue
             module["dir"] = str(entry.relative_to(base_dir))
-            modules[module["id"]] = (module, str(module_json))
+            module["builtin"] = is_builtin
+            modules[mod_id] = (module, str(module_json))
 
     return modules
 
@@ -264,13 +321,15 @@ def merge_config(discovered_modules, config):
             mod_id = cfg_mod.get("id", "")
             if mod_id in discovered_modules:
                 module, path = discovered_modules[mod_id]
-                enabled = cfg_mod.get("enabled", True)
+                is_builtin = bool(module.get("builtin", False))
+                default_enabled = True if is_builtin else False
+                enabled = cfg_mod.get("enabled", default_enabled) is True
                 order = cfg_mod.get("order", order_counter)
                 merged.append({
                     **module,
                     "enabled": enabled,
                     "order": order,
-                    "builtin": "modules" in path,
+                    "builtin": is_builtin,
                 })
             else:
                 warnings.append(f"config references unknown module '{mod_id}'")
@@ -279,13 +338,17 @@ def merge_config(discovered_modules, config):
     for mod_id, (module, path) in discovered_modules.items():
         if mod_id not in config_modules:
             order_counter += 1
+            is_builtin = bool(module.get("builtin", False))
             merged.append({
                 **module,
-                "enabled": True,
+                "enabled": is_builtin,
                 "order": order_counter,
-                "builtin": "modules" in path,
+                "builtin": is_builtin,
             })
-            warnings.append(f"auto-discovered new module '{mod_id}'")
+            if is_builtin:
+                warnings.append(f"auto-discovered new module '{mod_id}'")
+            else:
+                warnings.append(f"extension '{mod_id}' requires explicit activation in config.json")
 
     # Sort by order
     merged.sort(key=lambda m: m.get("order", 9999))
